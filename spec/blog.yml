@@ -9,7 +9,7 @@
 #@     "  }",
 #@     "}",
 #@     "http://" + data.values.blog.domain + " {",
-#@     "  root * /data/blog/static",
+#@     "  root * /data/blog/current/static",
 #@     "  file_server",
 #@     "  encode zstd gzip",
 #@     "  handle_errors {",
@@ -43,10 +43,17 @@
   args:
     - -c
     - |
-      set -ex
-      mkdir -p /data/logs /data/stats /data/db
-      rm -rvf /data/blog
-      tiddlywiki "/tiddlywiki"  --output /data/blog --commands "[enlist:raw{$:/plugins/litapp/blog/build}]"
+      set -eu
+      mkdir -p /data/logs /data/stats /data/db /data/blog/releases
+      build_dir="$(mktemp -d /data/blog/releases/build.XXXXXX)"
+      link="/data/blog/current.new.$$"
+      trap 'rm -f "$link"; if [ -n "$build_dir" ]; then rm -rf "$build_dir"; fi' EXIT
+      tiddlywiki "/tiddlywiki" --output "$build_dir" --commands "[enlist:raw{$:/plugins/litapp/blog/build}]"
+      ln -s "$build_dir" "$link"
+      mv -fT "$link" /data/blog/current
+      published="$(basename "$build_dir")"
+      build_dir=""
+      find /data/blog/releases -mindepth 1 -maxdepth 1 -type d -mmin +15 ! -name "$published" -exec rm -rf {} +
 
   volumeMounts:
   - name: volv
@@ -188,7 +195,8 @@ kind: CronJob
 metadata:
   name: update-blog
 spec:
-  schedule: "*/23 * * * *"
+  schedule: "3-59/5 * * * *"
+  concurrencyPolicy: Forbid
   jobTemplate:
     spec:
       template:
@@ -204,7 +212,7 @@ kind: CronJob
 metadata:
   name: load-stats
 spec:
-  schedule: "*/10 * * * *"
+  schedule: "9-59/10 * * * *"
   concurrencyPolicy: Forbid
   jobTemplate:
     spec:

@@ -7,7 +7,7 @@ kind: CronJob
 metadata:
   name: wiki-backup
 spec:
-  schedule: "*/23 * * * *"
+  schedule: "14-59/23 * * * *"
   concurrencyPolicy: Forbid
   jobTemplate:
     spec:
@@ -47,7 +47,7 @@ kind: CronJob
 metadata:
   name: backup-forget
 spec:
-  schedule: "8 21 * * *"
+  schedule: "15 21 * * *"
   jobTemplate:
     spec:
       template:
